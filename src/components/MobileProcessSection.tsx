@@ -123,73 +123,266 @@ export function MobileProcessSection({
             We operate across Alberton and surrounding Gauteng suburbs directly at your home or workplace. Check your travel estimate below before you book.
           </p>
 
-          {/* Clean radius visualizer + live slider */}
-          <div className="mt-8 border-t border-b border-[#1E262D] py-7">
-            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
-              {/* Simple SVG call-out radius diagram */}
-              <div className="sm:col-span-5 flex justify-center sm:justify-start">
-                <svg
-                  viewBox="0 0 220 140"
-                  className="h-auto w-full max-w-[220px]"
-                  role="img"
-                  aria-label="Mobile call-out zones: 0 to 10 km free, then R70 per additional 10 km"
-                >
-                  <circle cx="110" cy="70" r="62" fill="none" stroke="#1E262D" strokeWidth="1.5" strokeDasharray="4 4" />
-                  <circle cx="110" cy="70" r="42" fill="none" stroke="#1F5FD6" strokeWidth="1.5" strokeOpacity="0.65" />
-                  <circle cx="110" cy="70" r="24" fill="rgba(46, 196, 241, 0.12)" stroke="#2EC4F1" strokeWidth="2" />
-                  <circle cx="110" cy="70" r="4" fill="#2EC4F1" />
-                  <text x="110" y="74" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="600" dy="-10">
-                    0–10 km
-                  </text>
-                  <text x="110" y="88" textAnchor="middle" fill="#2EC4F1" fontSize="9" fontWeight="600">
-                    FREE
-                  </text>
-                  <text x="110" y="21" textAnchor="middle" fill="#9AA5B4" fontSize="9">
-                    +R70 / extra 10 km
-                  </text>
-                </svg>
+          {/* Clean animated radius visualizer + live slider */}
+          {(() => {
+            const maxRadius = 86;
+            const ringKmSteps = [10, 20, 30, 40, 50] as const;
+            const ringRadii: Record<number, number> = {
+              10: 26,
+              20: 41,
+              30: 56,
+              40: 71,
+              50: maxRadius,
+            };
+            const clampedKm = Math.max(0, Math.min(50, distanceKm));
+            const activeRadius =
+              clampedKm <= 10
+                ? 10 + (clampedKm / 10) * (ringRadii[10] - 10)
+                : ringRadii[10] + ((clampedKm - 10) / 40) * (maxRadius - ringRadii[10]);
+            const scale = activeRadius / maxRadius;
+            const isFree = clampedKm <= 10;
+            const extraBlocks = isFree ? 0 : Math.ceil((clampedKm - 10) / 10);
+            const accentStroke = isFree ? '#2EC4F1' : '#6BE3EA';
+            const fillPercent = (clampedKm / 50) * 100;
+            const freeCutoffPercent = (10 / 50) * 100;
+
+            return (
+              <div className="mt-8 border-t border-b border-[#1E262D] py-7">
+                <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
+                  {/* Live animated SVG call-out radius diagram */}
+                  <div className="sm:col-span-5 flex flex-col items-center sm:items-start">
+                    <svg
+                      viewBox="0 0 200 200"
+                      className="h-auto w-full max-w-[208px] overflow-visible"
+                      role="img"
+                      aria-label={`Mobile call-out radius set to ${clampedKm} km: ${
+                        isFree
+                          ? 'within the free 0 to 10 km zone'
+                          : `${extraBlocks} extra 10 km block${extraBlocks === 1 ? '' : 's'} at R70 each`
+                      }`}
+                    >
+                      <g transform="translate(100 100)">
+                        {/* Expanding coverage disk (GPU-composited scale) */}
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r={maxRadius}
+                          fill={isFree ? 'rgba(46, 196, 241, 0.14)' : 'rgba(31, 95, 214, 0.16)'}
+                          stroke={accentStroke}
+                          strokeOpacity="0.65"
+                          strokeWidth="1.5"
+                          vectorEffect="non-scaling-stroke"
+                          style={{
+                            transform: `scale(${scale})`,
+                            transformOrigin: '0 0',
+                            transition:
+                              'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease, stroke 220ms ease',
+                          }}
+                        />
+
+                        {/* Radar pulse ring matched to current selected radius */}
+                        <g
+                          style={{
+                            transform: `scale(${scale})`,
+                            transformOrigin: '0 0',
+                            transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                          }}
+                        >
+                          <circle
+                            cx="0"
+                            cy="0"
+                            r={maxRadius}
+                            fill="none"
+                            stroke="#2EC4F1"
+                            strokeWidth="1.5"
+                            vectorEffect="non-scaling-stroke"
+                            className="radius-pulse-ring"
+                          />
+                        </g>
+
+                        {/* Concentric 10 km tier rings */}
+                        {ringKmSteps.map((step) => {
+                          const r = ringRadii[step];
+                          const reached = clampedKm >= step;
+                          const isFreeRing = step === 10;
+                          return (
+                            <circle
+                              key={step}
+                              cx="0"
+                              cy="0"
+                              r={r}
+                              fill="none"
+                              stroke={
+                                isFreeRing
+                                  ? '#2EC4F1'
+                                  : reached
+                                    ? '#1F5FD6'
+                                    : '#263038'
+                              }
+                              strokeOpacity={isFreeRing ? (isFree ? 0.95 : 0.7) : reached ? 0.9 : 0.75}
+                              strokeWidth={isFreeRing ? '1.75' : '1.25'}
+                              strokeDasharray={isFreeRing ? undefined : '3 3'}
+                              style={{
+                                transition: 'stroke 220ms ease, stroke-opacity 220ms ease',
+                              }}
+                            />
+                          );
+                        })}
+
+                        {/* Subtle crosshair axes */}
+                        <line x1={-maxRadius} y1="0" x2={maxRadius} y2="0" stroke="#1E262D" strokeWidth="1" />
+                        <line x1="0" y1={-maxRadius} x2="0" y2={maxRadius} stroke="#1E262D" strokeWidth="1" />
+
+                        {/* Animated distance arm + moving destination pin */}
+                        <g transform="rotate(-32)">
+                          <line
+                            x1="0"
+                            y1="0"
+                            x2={maxRadius}
+                            y2="0"
+                            stroke="#6BE3EA"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                            style={{
+                              transform: `scaleX(${scale})`,
+                              transformOrigin: '0 0',
+                              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            }}
+                          />
+                          <g
+                            style={{
+                              transform: `translateX(${activeRadius}px)`,
+                              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            }}
+                          >
+                            <circle
+                              cx="0"
+                              cy="0"
+                              r="5"
+                              fill="none"
+                              stroke="#6BE3EA"
+                              strokeWidth="1.5"
+                              className="pin-pulse-ring"
+                            />
+                            <circle
+                              cx="0"
+                              cy="0"
+                              r="4.2"
+                              fill="#FFFFFF"
+                              stroke="#050607"
+                              strokeWidth="1.5"
+                            />
+                          </g>
+                        </g>
+
+                        {/* Alberton base dot */}
+                        <circle cx="0" cy="0" r="4" fill="#2EC4F1" stroke="#050607" strokeWidth="1.5" />
+
+                        {/* Minimal axis labels with subtle background knockout */}
+                        <text
+                          x="0"
+                          y={ringRadii[10] + 2.5}
+                          textAnchor="middle"
+                          fill="#2EC4F1"
+                          fontSize="8"
+                          fontWeight="700"
+                          stroke="#0E1215"
+                          strokeWidth="3.5"
+                          strokeLinejoin="round"
+                          paintOrder="stroke fill"
+                        >
+                          10
+                        </text>
+                        <text
+                          x="0"
+                          y={ringRadii[30] + 2.5}
+                          textAnchor="middle"
+                          fill={clampedKm >= 30 ? '#FFFFFF' : '#9AA5B4'}
+                          fontSize="8"
+                          fontWeight="600"
+                          stroke="#0E1215"
+                          strokeWidth="3.5"
+                          strokeLinejoin="round"
+                          paintOrder="stroke fill"
+                        >
+                          30
+                        </text>
+                        <text
+                          x="0"
+                          y={ringRadii[50] + 2.5}
+                          textAnchor="middle"
+                          fill={clampedKm >= 50 ? '#FFFFFF' : '#9AA5B4'}
+                          fontSize="8"
+                          fontWeight="600"
+                          stroke="#0E1215"
+                          strokeWidth="3.5"
+                          strokeLinejoin="round"
+                          paintOrder="stroke fill"
+                        >
+                          50 km
+                        </text>
+                      </g>
+                    </svg>
+
+                    <div className="mt-2.5 w-full max-w-[208px] text-center">
+                      <span className="text-[12px] font-medium text-[#2EC4F1] tabular-nums">
+                        {isFree
+                          ? 'Free zone · 0–10 km'
+                          : `Tier +${extraBlocks} · ${extraBlocks} × R70 beyond 10 km`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-7">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <label
+                        htmlFor="callout-distance-slider"
+                        className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#9AA5B4]"
+                      >
+                        Distance from base
+                      </label>
+                      <span className="font-display text-[28px] font-bold text-white tabular-nums">
+                        {clampedKm} km
+                      </span>
+                    </div>
+
+                    <input
+                      id="callout-distance-slider"
+                      type="range"
+                      min={0}
+                      max={50}
+                      step={1}
+                      value={clampedKm}
+                      onChange={(e) => onDistanceChange(Number(e.target.value))}
+                      style={{
+                        background: `linear-gradient(90deg, #2EC4F1 0%, ${
+                          isFree
+                            ? `#2EC4F1 ${fillPercent}%`
+                            : `#2EC4F1 ${freeCutoffPercent}%, #1F5FD6 ${fillPercent}%`
+                        }, #1E262D ${fillPercent}%, #1E262D 100%)`,
+                      }}
+                      className="spec-slider mt-4"
+                    />
+
+                    <div className="mt-2 flex justify-between text-[12px] text-[#9AA5B4] tabular-nums">
+                      <span>0 km</span>
+                      <span>10 km (free)</span>
+                      <span>30 km</span>
+                      <span>50 km</span>
+                    </div>
+
+                    <div className="mt-5 flex items-baseline justify-between border-t border-[#1E262D] pt-4">
+                      <span className="text-[14px] text-[#9AA5B4]">Estimated call-out fee</span>
+                      <span className="font-display text-[34px] font-extrabold leading-none text-[#2EC4F1] tabular-nums">
+                        {callOutFee === 0 ? 'FREE' : formatZar(callOutFee)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              <div className="sm:col-span-7">
-                <div className="flex items-baseline justify-between gap-4">
-                  <label
-                    htmlFor="callout-distance-slider"
-                    className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#9AA5B4]"
-                  >
-                    Distance from base
-                  </label>
-                  <span className="font-display text-[28px] font-bold text-white tabular-nums">
-                    {distanceKm} km
-                  </span>
-                </div>
-
-                <input
-                  id="callout-distance-slider"
-                  type="range"
-                  min={0}
-                  max={50}
-                  step={1}
-                  value={distanceKm}
-                  onChange={(e) => onDistanceChange(Number(e.target.value))}
-                  className="spec-slider mt-4"
-                />
-
-                <div className="mt-2 flex justify-between text-[12px] text-[#9AA5B4] tabular-nums">
-                  <span>0 km</span>
-                  <span>10 km (free)</span>
-                  <span>30 km</span>
-                  <span>50 km</span>
-                </div>
-
-                <div className="mt-5 flex items-baseline justify-between border-t border-[#1E262D] pt-4">
-                  <span className="text-[14px] text-[#9AA5B4]">Estimated call-out fee</span>
-                  <span className="font-display text-[34px] font-extrabold leading-none text-[#2EC4F1] tabular-nums">
-                    {callOutFee === 0 ? 'FREE' : formatZar(callOutFee)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Practical on-site requirements */}
           <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">

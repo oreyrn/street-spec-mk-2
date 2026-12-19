@@ -689,12 +689,6 @@ export const SERVICE_REFERENCE_SHOTS = [
   },
 ];
 
-export const PRODUCT_KIT_PHOTO = {
-  src: '/assets/aistudio/detail-product-used_c43d01ad.jpg',
-  alt: 'DetailEase All Purpose Cleaner bottle next to a teal pump foamer and blue wash bucket in front of an alloy wheel',
-  caption: 'DetailEase All Purpose Cleaner, pump foamer & wash kit on-site.',
-};
-
 // Extracted from supplied Google review screenshots (first names only; screenshots not embedded)
 export const REVIEWS: ReviewItem[] = [
   {

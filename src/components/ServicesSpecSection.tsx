@@ -3,7 +3,6 @@ import { Check, ChevronDown, Plus } from 'lucide-react';
 import {
   ADD_ONS,
   ONE_OFF_PACKAGES,
-  PRODUCT_KIT_PHOTO,
   SERVICE_REFERENCE_SHOTS,
   VEHICLE_SIZE_LABELS,
   type VehicleSize,
@@ -277,58 +276,31 @@ export function ServicesSpecSection({
           </div>
         </div>
 
-        {/* Products on the van + Small specialist service references (never hero/gallery) */}
-        <div className="mt-16 grid grid-cols-1 gap-8 border-t border-[#1E262D] pt-12 lg:grid-cols-12">
-          <div className="lg:col-span-5 flex flex-col sm:flex-row gap-5 items-start">
-            <div className="w-28 sm:w-32 shrink-0 overflow-hidden rounded-[4px] border border-[#1E262D] bg-[#0E1215]">
-              <img
-                src={PRODUCT_KIT_PHOTO.src}
-                alt={PRODUCT_KIT_PHOTO.alt}
-                width={3024}
-                height={4032}
-                loading="lazy"
-                className="aspect-[3/4] w-full object-contain bg-[#050607]"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#2EC4F1]">
-                On The Van
-              </p>
-              <h3 className="mt-2 font-display text-[26px] font-bold uppercase leading-[1.1] text-white">
-                Products we bring.
-              </h3>
-              <p className="mt-2 text-[14px] leading-[1.6] text-[#9AA5B4]">
-                {PRODUCT_KIT_PHOTO.caption} Clean buckets, dedicated brushes, and microfibre mitts for every vehicle.
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9AA5B4]">
-              Specialist Process Reference
-            </p>
-            <div className="mt-3 grid grid-cols-3 gap-4">
-              {SERVICE_REFERENCE_SHOTS.map((shot) => (
-                <figure key={shot.id} className="overflow-hidden rounded-[4px] bg-[#0E1215]">
-                  <div className="aspect-[4/3] w-full overflow-hidden border border-[#1E262D] rounded-[4px]">
-                    <img
-                      src={shot.src}
-                      alt={shot.alt}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
+        {/* Specialist service references (never hero/gallery) */}
+        <div className="mt-16 border-t border-[#1E262D] pt-12">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9AA5B4]">
+            Specialist Process Reference
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-3">
+            {SERVICE_REFERENCE_SHOTS.map((shot) => (
+              <figure key={shot.id}>
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-[4px] border border-[#1E262D] bg-[#0E1215]">
+                  <img
+                    src={shot.src}
+                    alt={shot.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <figcaption className="mt-2.5">
+                  <div className="text-[13px] font-medium text-white">
+                    {shot.label}
                   </div>
-                  <figcaption className="mt-2">
-                    <div className="text-[13px] font-medium text-white">
-                      {shot.label}
-                    </div>
-                    <div className="text-[12px] text-[#9AA5B4]">{shot.note}</div>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+                  <div className="text-[12px] text-[#9AA5B4]">{shot.note}</div>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </div>
