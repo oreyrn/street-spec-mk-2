@@ -1,0 +1,6 @@
+{
+  "name": "Street Spec Detailing",
+  "description": "Mobile car detailing service in Alberton, Gauteng. Where clean meets perfection — showroom-quality interior care, paint correction, and ceramic protection brought to your door.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
